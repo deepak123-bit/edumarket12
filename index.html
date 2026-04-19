@@ -1,0 +1,1829 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduMarket - 3D Student Marketplace</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --primary:#6366F1;
+  --primary-dark:#4F46E5;
+  --secondary:#10B981;
+  --accent:#F59E0B;
+  --pink:#EC4899;
+  --purple:#8B5CF6;
+  --danger:#EF4444;
+  --dark:#0F0F1E;
+  --darker:#07070F;
+  --gray:#94A3B8;
+  --light:#F1F5F9;
+  --glass:rgba(255,255,255,0.08);
+  --glass-border:rgba(255,255,255,0.15);
+  --glow:0 0 40px rgba(99,102,241,0.5);
+}
+
+html{scroll-behavior:smooth}
+body{
+  font-family:'Inter',sans-serif;
+  color:#fff;
+  background:var(--darker);
+  line-height:1.6;
+  overflow-x:hidden;
+  min-height:100vh;
+}
+
+/* 3D Animated Background */
+#bgCanvas{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  z-index:-2;
+}
+
+.bg-gradient{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:radial-gradient(circle at 20% 20%,rgba(99,102,241,0.3) 0%,transparent 50%),
+             radial-gradient(circle at 80% 80%,rgba(236,72,153,0.25) 0%,transparent 50%),
+             radial-gradient(circle at 50% 50%,rgba(16,185,129,0.2) 0%,transparent 50%);
+  z-index:-1;
+  pointer-events:none;
+  animation:gradientShift 15s ease infinite;
+}
+
+@keyframes gradientShift{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.7;transform:scale(1.1)}
+}
+
+/* Floating orbs */
+.orb{
+  position:fixed;
+  border-radius:50%;
+  filter:blur(80px);
+  opacity:0.5;
+  z-index:-1;
+  pointer-events:none;
+  animation:floatOrb 20s ease-in-out infinite;
+}
+.orb-1{width:400px;height:400px;background:var(--primary);top:10%;left:-10%}
+.orb-2{width:350px;height:350px;background:var(--pink);bottom:10%;right:-10%;animation-delay:-5s}
+.orb-3{width:300px;height:300px;background:var(--secondary);top:50%;left:50%;animation-delay:-10s}
+
+@keyframes floatOrb{
+  0%,100%{transform:translate(0,0) scale(1)}
+  33%{transform:translate(100px,-50px) scale(1.1)}
+  66%{transform:translate(-50px,100px) scale(0.9)}
+}
+
+/* Navbar */
+.navbar{
+  position:fixed;
+  top:0;left:0;right:0;
+  z-index:1000;
+  padding:1rem 0;
+  backdrop-filter:blur(20px);
+  background:rgba(15,15,30,0.6);
+  border-bottom:1px solid var(--glass-border);
+  transition:all 0.3s;
+}
+
+.nav-container{
+  max-width:1400px;
+  margin:0 auto;
+  padding:0 2rem;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+.logo{
+  display:flex;
+  align-items:center;
+  gap:0.6rem;
+  font-size:1.5rem;
+  font-weight:800;
+  font-family:'Space Grotesk',sans-serif;
+  cursor:pointer;
+}
+.logo i{
+  font-size:2rem;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  animation:rotate3d 4s ease-in-out infinite;
+}
+@keyframes rotate3d{
+  0%,100%{transform:rotateY(0deg)}
+  50%{transform:rotateY(180deg)}
+}
+.logo .highlight{
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+.nav-links{display:flex;gap:2rem}
+.nav-links a{
+  color:var(--gray);
+  text-decoration:none;
+  font-weight:500;
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  transition:all 0.3s;
+  position:relative;
+}
+.nav-links a::after{
+  content:'';
+  position:absolute;
+  bottom:-5px;left:0;
+  width:0;height:2px;
+  background:linear-gradient(90deg,var(--primary),var(--pink));
+  transition:width 0.3s;
+}
+.nav-links a:hover,.nav-links {color:#fff}
+.nav-links a:hover::after,.nav-links ::after{width:100%}
+
+.nav-buttons{display:flex;gap:1rem;align-items:center}
+
+/* Buttons */
+.btn-primary,.btn-outline,.btn-large{
+  display:inline-flex;
+  align-items:center;
+  gap:0.5rem;
+  padding:0.75rem 1.75rem;
+  border-radius:50px;
+  text-decoration:none;
+  font-weight:600;
+  cursor:pointer;
+  transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+  border:none;
+  font-family:inherit;
+  font-size:0.95rem;
+  position:relative;
+  overflow:hidden;
+}
+
+.btn-primary{
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  color:white;
+  box-shadow:0 10px 30px rgba(99,102,241,0.4);
+}
+.btn-primary::before{
+  content:'';
+  position:absolute;
+  top:0;left:-100%;
+  width:100%;height:100%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.3),transparent);
+  transition:left 0.5s;
+}
+.btn-primary:hover::before{left:100%}
+.btn-primary:hover{
+  transform:translateY(-3px) scale(1.02);
+  box-shadow:0 15px 40px rgba(99,102,241,0.6);
+}
+
+.btn-outline{
+  background:var(--glass);
+  color:white;
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(10px);
+}
+.btn-outline:hover{
+  background:rgba(255,255,255,0.15);
+  transform:translateY(-3px);
+  border-color:var(--primary);
+}
+
+.btn-large{padding:1rem 2.5rem;font-size:1.05rem}
+
+/* Hero */
+.hero{
+  min-height:100vh;
+  padding:120px 2rem 4rem;
+  display:flex;
+  align-items:center;
+  position:relative;
+}
+.hero-container{
+  max-width:1400px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:4rem;
+  align-items:center;
+  width:100%;
+}
+.hero-content{
+  animation:slideInLeft 1s ease-out;
+}
+@keyframes slideInLeft{
+  from{opacity:0;transform:translateX(-50px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+.hero-badge{
+  display:inline-flex;
+  align-items:center;
+  gap:0.5rem;
+  padding:0.5rem 1.25rem;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:50px;
+  font-size:0.85rem;
+  margin-bottom:1.5rem;
+  backdrop-filter:blur(10px);
+}
+.hero-badge .dot{
+  width:8px;height:8px;
+  border-radius:50%;
+  background:var(--secondary);
+  box-shadow:0 0 10px var(--secondary);
+  animation:pulse 2s infinite;
+}
+@keyframes pulse{
+  0%,100%{opacity:1;transform:scale(1)}
+  50%{opacity:0.6;transform:scale(1.2)}
+}
+
+.hero h1{
+  font-size:4rem;
+  font-weight:900;
+  line-height:1.1;
+  margin-bottom:1.5rem;
+  font-family:'Space Grotesk',sans-serif;
+  letter-spacing:-2px;
+}
+.gradient-text{
+  background:linear-gradient(135deg,var(--primary),var(--pink),var(--accent));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  background-size:200% 200%;
+  animation:gradientMove 4s ease infinite;
+}
+@keyframes gradientMove{
+  0%,100%{background-position:0% 50%}
+  50%{background-position:100% 50%}
+}
+
+.hero p{
+  font-size:1.15rem;
+  color:var(--gray);
+  margin-bottom:2rem;
+  max-width:500px;
+}
+
+.hero-buttons{display:flex;gap:1rem;margin-bottom:3rem;flex-wrap:wrap}
+
+.stats{
+  display:flex;
+  gap:2rem;
+  padding:1.5rem;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  backdrop-filter:blur(10px);
+}
+.stat{flex:1}
+.stat-number{
+  display:block;
+  font-size:2rem;
+  font-weight:800;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  font-family:'Space Grotesk',sans-serif;
+}
+.stat-label{color:var(--gray);font-size:0.85rem}
+
+/* 3D Hero Visual */
+.hero-visual{
+  position:relative;
+  height:500px;
+  perspective:1000px;
+}
+.hero-card-3d{
+  position:absolute;
+  width:280px;
+  height:360px;
+  border-radius:24px;
+  padding:2rem;
+  background:linear-gradient(135deg,rgba(99,102,241,0.2),rgba(236,72,153,0.2));
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(20px);
+  box-shadow:0 25px 50px rgba(0,0,0,0.4);
+  transform-style:preserve-3d;
+  animation:float3d 6s ease-in-out infinite;
+}
+.card-1{
+  top:0;left:20%;
+  animation-delay:0s;
+  background:linear-gradient(135deg,rgba(99,102,241,0.3),rgba(139,92,246,0.2));
+}
+.card-2{
+  top:60px;right:0;
+  animation-delay:-2s;
+  background:linear-gradient(135deg,rgba(236,72,153,0.3),rgba(245,158,11,0.2));
+}
+.card-3{
+  bottom:0;left:0;
+  animation-delay:-4s;
+  background:linear-gradient(135deg,rgba(16,185,129,0.3),rgba(99,102,241,0.2));
+}
+@keyframes float3d{
+  0%,100%{transform:translateY(0) rotateY(0deg) rotateX(0deg)}
+  25%{transform:translateY(-20px) rotateY(10deg) rotateX(5deg)}
+  50%{transform:translateY(0) rotateY(0deg) rotateX(-5deg)}
+  75%{transform:translateY(20px) rotateY(-10deg) rotateX(5deg)}
+}
+.hero-card-3d i{
+  font-size:3rem;
+  margin-bottom:1rem;
+  background:linear-gradient(135deg,#fff,var(--primary));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.hero-card-3d h4{font-size:1.2rem;margin-bottom:0.5rem;font-weight:700}
+.hero-card-3d p{font-size:0.9rem;color:var(--gray);margin:0}
+.hero-card-3d .price{
+  position:absolute;
+  bottom:2rem;
+  font-size:1.5rem;
+  font-weight:800;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+
+/* Section titles */
+.section-title{
+  text-align:center;
+  font-size:2.8rem;
+  font-weight:800;
+  margin-bottom:1rem;
+  font-family:'Space Grotesk',sans-serif;
+  letter-spacing:-1px;
+}
+.section-subtitle{
+  text-align:center;
+  color:var(--gray);
+  margin-bottom:3rem;
+  font-size:1.1rem;
+}
+
+.container{max-width:1400px;margin:0 auto;padding:0 2rem}
+
+/* Search Section */
+.search-section{padding:2rem;margin-top:-2rem;position:relative;z-index:10}
+.search-box{
+  max-width:1100px;
+  margin:0 auto;
+  background:var(--glass);
+  backdrop-filter:blur(20px);
+  border:1px solid var(--glass-border);
+  padding:1.5rem;
+  border-radius:24px;
+  display:flex;
+  gap:1rem;
+  flex-wrap:wrap;
+  box-shadow:0 25px 50px rgba(0,0,0,0.3);
+}
+.search-input-wrapper{flex:2;position:relative;min-width:250px}
+.search-input-wrapper i{
+  position:absolute;
+  left:1rem;top:50%;
+  transform:translateY(-50%);
+  color:var(--gray);
+}
+.search-input-wrapper input,.filter-group select{
+  width:100%;
+  padding:0.85rem 1rem 0.85rem 2.75rem;
+  border:1px solid var(--glass-border);
+  border-radius:12px;
+  background:rgba(255,255,255,0.05);
+  color:#fff;
+  font-size:0.95rem;
+  font-family:inherit;
+  outline:none;
+  transition:all 0.3s;
+}
+.filter-group select{padding-left:1rem}
+.filter-group select option{background:var(--dark);color:#fff}
+.search-input-wrapper input:focus,.filter-group select:focus{
+  border-color:var(--primary);
+  background:rgba(255,255,255,0.1);
+}
+.search-input-wrapper input::placeholder{color:var(--gray)}
+
+/* Categories */
+.categories{padding:6rem 2rem}
+.category-grid{
+  max-width:1400px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:2rem;
+}
+.category-card{
+  background:var(--glass);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--glass-border);
+  padding:2.5rem 2rem;
+  text-align:center;
+  border-radius:24px;
+  cursor:pointer;
+  transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+  position:relative;
+  overflow:hidden;
+  transform-style:preserve-3d;
+}
+.category-card::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  opacity:0;
+  transition:opacity 0.4s;
+  z-index:-1;
+}
+.category-card:hover::before{opacity:0.15}
+.category-card:hover{
+  transform:translateY(-10px) rotateX(5deg);
+  border-color:var(--primary);
+  box-shadow:0 25px 50px rgba(99,102,241,0.3);
+}
+.category-card .icon-wrap{
+  width:70px;height:70px;
+  margin:0 auto 1.25rem;
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  border-radius:20px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-shadow:0 10px 30px rgba(99,102,241,0.4);
+  transform:rotate(-5deg);
+  transition:transform 0.4s;
+}
+.category-card:hover .icon-wrap{transform:rotate(0deg) scale(1.1)}
+.category-card i{font-size:2rem;color:#fff}
+.category-card h3{margin-bottom:0.5rem;font-size:1.2rem;font-weight:700}
+.category-card p{color:var(--gray);font-size:0.9rem}
+
+.category-card:nth-child(2) .icon-wrap{background:linear-gradient(135deg,var(--secondary),#06B6D4)}
+.category-card:nth-child(3) .icon-wrap{background:linear-gradient(135deg,var(--accent),var(--pink))}
+.category-card:nth-child(4) .icon-wrap{background:linear-gradient(135deg,var(--pink),var(--purple))}
+
+/* Listings */
+.listings-section{padding:6rem 2rem}
+.section-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:3rem;
+  flex-wrap:wrap;
+  gap:1rem;
+}
+.section-header .section-title{text-align:left;margin-bottom:0}
+.view-all{
+  color:var(--primary);
+  text-decoration:none;
+  font-weight:600;
+  display:inline-flex;
+  align-items:center;
+  gap:0.5rem;
+  padding:0.5rem 1rem;
+  border-radius:50px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  transition:all 0.3s;
+}
+.view-all:hover{background:var(--primary);color:#fff;transform:translateX(5px)}
+
+.listings-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+  gap:2rem;
+}
+
+.listing-card{
+  background:var(--glass);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--glass-border);
+  border-radius:24px;
+  overflow:hidden;
+  transition:all 0.4s cubic-bezier(0.4,0,0.2,1);
+  position:relative;
+  transform-style:preserve-3d;
+}
+.listing-card:hover{
+  transform:translateY(-10px) rotateX(2deg) rotateY(2deg);
+  box-shadow:0 25px 50px rgba(99,102,241,0.3);
+  border-color:var(--primary);
+}
+
+.listing-badge{
+  position:absolute;
+  top:1rem;left:1rem;
+  background:linear-gradient(135deg,var(--secondary),#06B6D4);
+  color:white;
+  padding:0.3rem 0.9rem;
+  border-radius:50px;
+  font-size:0.72rem;
+  font-weight:700;
+  z-index:2;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+  box-shadow:0 5px 15px rgba(16,185,129,0.4);
+}
+
+.listing-image{
+  height:220px;
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+  overflow:hidden;
+}
+.listing-image::before{
+  content:'';
+  position:absolute;
+  inset:0;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,0.2),transparent);
+}
+.listing-image .product-icon{
+  font-size:5rem;
+  color:rgba(255,255,255,0.9);
+  filter:drop-shadow(0 10px 20px rgba(0,0,0,0.2));
+  transition:transform 0.4s;
+}
+.listing-card:hover .product-icon{transform:scale(1.2) rotate(5deg)}
+
+.listing-card:nth-child(2) .listing-image{background:linear-gradient(135deg,var(--secondary),#06B6D4)}
+.listing-card:nth-child(3) .listing-image{background:linear-gradient(135deg,var(--accent),var(--pink))}
+.listing-card:nth-child(4) .listing-image{background:linear-gradient(135deg,var(--pink),var(--purple))}
+.listing-card:nth-child(5) .listing-image{background:linear-gradient(135deg,#06B6D4,var(--primary))}
+.listing-card:nth-child(6) .listing-image{background:linear-gradient(135deg,var(--purple),var(--accent))}
+
+.wishlist-btn{
+  position:absolute;
+  top:1rem;right:1rem;
+  background:rgba(255,255,255,0.2);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(255,255,255,0.3);
+  width:40px;height:40px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  color:#fff;
+  transition:all 0.3s;
+  z-index:2;
+}
+.wishlist-btn:hover{
+  background:var(--danger);
+  transform:scale(1.1);
+}
+.wishlist-btn.active i{color:var(--danger)}
+
+.listing-content{padding:1.75rem}
+.listing-category{margin-bottom:0.75rem}
+.cat-badge{
+  display:inline-block;
+  padding:0.3rem 0.85rem;
+  border-radius:50px;
+  font-size:0.7rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.5px;
+}
+.cat-badge.book{background:rgba(99,102,241,0.2);color:#A5B4FC;border:1px solid rgba(99,102,241,0.3)}
+.cat-badge.notes{background:rgba(16,185,129,0.2);color:#6EE7B7;border:1px solid rgba(16,185,129,0.3)}
+.cat-badge.tutoring{background:rgba(245,158,11,0.2);color:#FCD34D;border:1px solid rgba(245,158,11,0.3)}
+.cat-badge.equipment{background:rgba(236,72,153,0.2);color:#F9A8D4;border:1px solid rgba(236,72,153,0.3)}
+
+.listing-title{
+  font-size:1.15rem;
+  margin-bottom:0.5rem;
+  font-weight:700;
+  color:#fff;
+}
+.listing-description{
+  color:var(--gray);
+  font-size:0.9rem;
+  margin-bottom:1rem;
+  line-height:1.5;
+}
+.listing-price{
+  font-size:1.75rem;
+  font-weight:800;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  margin-bottom:1rem;
+  font-family:'Space Grotesk',sans-serif;
+}
+
+.listing-meta{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding-top:1rem;
+  border-top:1px solid var(--glass-border);
+}
+.seller-info{
+  display:flex;
+  align-items:center;
+  gap:0.6rem;
+  font-size:0.85rem;
+}
+.seller-avatar{
+  width:34px;height:34px;
+  border-radius:50%;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-weight:700;
+  font-size:0.9rem;
+  color:#fff;
+}
+.rating{
+  display:flex;
+  align-items:center;
+  gap:0.3rem;
+  color:var(--accent);
+  font-size:0.8rem;
+}
+.message-btn{
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  width:40px;height:40px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  color:#fff;
+  transition:all 0.3s;
+}
+.message-btn:hover{
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  transform:scale(1.1) rotate(10deg);
+}
+
+/* How it Works */
+.how-it-works{
+  padding:6rem 2rem;
+  position:relative;
+}
+.steps-grid{
+  max-width:1400px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:2rem;
+}
+.step{
+  text-align:center;
+  padding:2.5rem 2rem;
+  background:var(--glass);
+  backdrop-filter:blur(10px);
+  border:1px solid var(--glass-border);
+  border-radius:24px;
+  transition:all 0.4s;
+  position:relative;
+}
+.step:hover{
+  transform:translateY(-10px);
+  border-color:var(--primary);
+  box-shadow:0 20px 40px rgba(99,102,241,0.3);
+}
+.step-number{
+  width:50px;height:50px;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin:0 auto 1rem;
+  font-weight:800;
+  font-size:1.3rem;
+  box-shadow:0 10px 30px rgba(99,102,241,0.5);
+  font-family:'Space Grotesk',sans-serif;
+}
+.step-icon{
+  font-size:2.5rem;
+  margin-bottom:1rem;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+}
+.step h3{margin-bottom:0.5rem;font-weight:700;font-size:1.2rem}
+.step p{color:var(--gray);font-size:0.95rem}
+
+/* Footer */
+.footer{
+  background:rgba(7,7,15,0.6);
+  backdrop-filter:blur(20px);
+  border-top:1px solid var(--glass-border);
+  padding:4rem 2rem 2rem;
+}
+.footer-content{
+  max-width:1400px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:3rem;
+  margin-bottom:2rem;
+}
+.footer-section h4{
+  margin-bottom:1.25rem;
+  font-size:1.05rem;
+  font-weight:700;
+}
+.footer-section p{color:var(--gray);line-height:1.7;font-size:0.95rem}
+.footer-section ul{list-style:none}
+.footer-section ul li{margin-bottom:0.6rem}
+.footer-section ul li a{
+  color:var(--gray);
+  text-decoration:none;
+  transition:all 0.3s;
+  font-size:0.95rem;
+}
+.footer-section ul li a:hover{color:var(--primary);padding-left:5px}
+
+.social-links{display:flex;gap:0.75rem;margin-top:1rem}
+.social-links a{
+  width:40px;height:40px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--gray);
+  font-size:1.1rem;
+  transition:all 0.3s;
+  text-decoration:none;
+}
+.social-links a:hover{
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  color:#fff;
+  transform:translateY(-3px) rotate(10deg);
+  border-color:transparent;
+}
+
+.footer-bottom{
+  text-align:center;
+  padding-top:2rem;
+  border-top:1px solid var(--glass-border);
+  color:var(--gray);
+  font-size:0.9rem;
+}
+.footer-bottom i{color:var(--danger)}
+
+/* ==== AUTH (Login/Register) Modal ==== */
+.modal-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(7,7,15,0.85);
+  backdrop-filter:blur(10px);
+  z-index:2000;
+  display:none;
+  align-items:center;
+  justify-content:center;
+  padding:2rem;
+  animation:fadeIn 0.3s;
+}
+.modal-overlay.active{display:flex}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.auth-card{
+  background:linear-gradient(135deg,rgba(99,102,241,0.1),rgba(236,72,153,0.05));
+  backdrop-filter:blur(30px);
+  border:1px solid var(--glass-border);
+  border-radius:28px;
+  padding:2.5rem;
+  width:100%;
+  max-width:460px;
+  position:relative;
+  box-shadow:0 25px 60px rgba(0,0,0,0.5);
+  animation:slideUp 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+@keyframes slideUp{
+  from{opacity:0;transform:translateY(30px) scale(0.95)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+
+.modal-close{
+  position:absolute;
+  top:1rem;right:1rem;
+  width:36px;height:36px;
+  background:var(--glass);
+  border:1px solid var(--glass-border);
+  border-radius:50%;
+  color:#fff;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  transition:all 0.3s;
+}
+.modal-close:hover{background:var(--danger);transform:rotate(90deg)}
+
+.auth-header{text-align:center;margin-bottom:2rem}
+.auth-header .logo{justify-content:center;margin-bottom:1rem;font-size:1.6rem}
+.auth-header h2{
+  margin-bottom:0.5rem;
+  font-size:1.75rem;
+  font-weight:800;
+  font-family:'Space Grotesk',sans-serif;
+}
+.auth-header p{color:var(--gray);font-size:0.95rem}
+
+.input-group{margin-bottom:1.25rem}
+.input-group label{
+  display:block;
+  margin-bottom:0.5rem;
+  font-weight:600;
+  font-size:0.9rem;
+  color:var(--light);
+}
+.input-wrap{position:relative}
+.input-wrap i{
+  position:absolute;
+  left:1rem;top:50%;
+  transform:translateY(-50%);
+  color:var(--gray);
+}
+.input-group input,.form-group input,.form-group select,.form-group textarea{
+  width:100%;
+  padding:0.9rem 1rem 0.9rem 2.75rem;
+  background:rgba(255,255,255,0.05);
+  border:1px solid var(--glass-border);
+  border-radius:14px;
+  color:#fff;
+  font-size:0.95rem;
+  font-family:inherit;
+  transition:all 0.3s;
+}
+.form-group input,.form-group select,.form-group textarea{padding-left:1rem}
+.input-group input:focus,.form-group input:focus,.form-group select:focus,.form-group textarea:focus{
+  outline:none;
+  border-color:var(--primary);
+  background:rgba(255,255,255,0.1);
+  box-shadow:0 0 0 4px rgba(99,102,241,0.15);
+}
+.input-group input::placeholder,.form-group input::placeholder,.form-group textarea::placeholder{color:var(--gray)}
+.form-group select option{background:var(--dark);color:#fff}
+
+.forgot-password{text-align:right;margin-bottom:1.25rem}
+.forgot-password a{
+  color:var(--primary);
+  text-decoration:none;
+  font-size:0.85rem;
+  font-weight:500;
+}
+
+.auth-btn{
+  width:100%;
+  padding:1rem;
+  background:linear-gradient(135deg,var(--primary),var(--purple));
+  color:white;
+  border:none;
+  border-radius:14px;
+  font-size:1rem;
+  font-weight:700;
+  cursor:pointer;
+  transition:all 0.3s;
+  box-shadow:0 10px 30px rgba(99,102,241,0.4);
+  position:relative;
+  overflow:hidden;
+}
+.auth-btn:hover{
+  transform:translateY(-2px);
+  box-shadow:0 15px 40px rgba(99,102,241,0.6);
+}
+
+.divider{
+  text-align:center;
+  margin:1.5rem 0;
+  position:relative;
+  color:var(--gray);
+  font-size:0.85rem;
+}
+.divider::before,.divider::after{
+  content:'';
+  position:absolute;
+  top:50%;
+  width:42%;
+  height:1px;
+  background:var(--glass-border);
+}
+.divider::before{left:0}
+.divider::after{right:0}
+
+.social-login{display:flex;gap:0.75rem}
+.social-btn{
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0.5rem;
+  padding:0.8rem;
+  border:1px solid var(--glass-border);
+  border-radius:14px;
+  background:var(--glass);
+  color:#fff;
+  cursor:pointer;
+  transition:all 0.3s;
+  font-family:inherit;
+  font-size:0.9rem;
+}
+.social-btn:hover{
+  background:rgba(255,255,255,0.1);
+  transform:translateY(-2px);
+  border-color:var(--primary);
+}
+
+.auth-footer{
+  text-align:center;
+  margin-top:1.75rem;
+  padding-top:1.25rem;
+  border-top:1px solid var(--glass-border);
+  color:var(--gray);
+  font-size:0.9rem;
+}
+.auth-footer a{
+  color:var(--primary);
+  text-decoration:none;
+  font-weight:700;
+  cursor:pointer;
+}
+
+/* Add Listing Form */
+.form-card{
+  background:var(--glass);
+  backdrop-filter:blur(20px);
+  border:1px solid var(--glass-border);
+  border-radius:28px;
+  padding:2.5rem;
+  max-width:800px;
+  margin:2rem auto;
+  width:calc(100% - 4rem);
+}
+.form-header{text-align:center;margin-bottom:2rem}
+.form-header h1{
+  font-size:2rem;
+  margin-bottom:0.5rem;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  font-family:'Space Grotesk',sans-serif;
+}
+.form-group{margin-bottom:1.25rem}
+.form-group label{
+  display:block;
+  margin-bottom:0.5rem;
+  font-weight:600;
+  font-size:0.9rem;
+}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.checkbox-group{display:flex;align-items:center;gap:0.5rem;margin-top:2rem}
+.checkbox-group input{width:auto;padding:0}
+.image-upload{
+  border:2px dashed var(--glass-border);
+  border-radius:16px;
+  padding:2.5rem;
+  text-align:center;
+  cursor:pointer;
+  transition:all 0.3s;
+  background:rgba(255,255,255,0.02);
+}
+.image-upload:hover{
+  border-color:var(--primary);
+  background:rgba(99,102,241,0.05);
+}
+.image-upload i{
+  font-size:2.5rem;
+  background:linear-gradient(135deg,var(--primary),var(--pink));
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  margin-bottom:0.5rem;
+}
+.image-upload p{font-weight:600;margin:0.5rem 0 0.25rem}
+.image-upload small{color:var(--gray)}
+
+/* Responsive */
+@media (max-width:1024px){
+  .hero-container{grid-template-columns:1fr;text-align:center}
+  .hero-content{text-align:center}
+  .hero p{margin-left:auto;margin-right:auto}
+  .hero-buttons{justify-content:center}
+  .hero h1{font-size:3rem}
+  .hero-visual{height:450px;margin-top:2rem}
+  .hero-card-3d{width:220px;height:300px;padding:1.5rem}
+  .section-header{flex-direction:column;align-items:center}
+  .section-header .section-title{text-align:center}
+}
+
+@media (max-width:768px){
+  .nav-links,.nav-buttons span:not(.btn-primary):not(.btn-outline){display:none}
+  .nav-buttons{gap:0.5rem}
+  .hero h1{font-size:2.25rem}
+  .section-title{font-size:2rem}
+  .hero-visual{height:380px}
+  .hero-card-3d{width:180px;height:250px;padding:1rem}
+  .hero-card-3d i{font-size:2rem}
+  .stats{flex-direction:column;gap:1rem}
+  .form-row{grid-template-columns:1fr}
+  .auth-card{padding:1.75rem}
+  .form-card{padding:1.5rem}
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:10px}
+::-webkit-scrollbar-track{background:var(--darker)}
+::-webkit-scrollbar-thumb{
+  background:linear-gradient(180deg,var(--primary),var(--pink));
+  border-radius:5px;
+}
+
+/* Page sections */
+.page{display:none;animation:fadeIn 0.5s}
+.page.active{display:block}
+
+/* Toast */
+.toast{
+  position:fixed;
+  top:100px;right:20px;
+  background:linear-gradient(135deg,var(--secondary),#06B6D4);
+  color:#fff;
+  padding:1rem 1.5rem;
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(16,185,129,0.4);
+  z-index:3000;
+  transform:translateX(400px);
+  transition:transform 0.4s;
+  font-weight:600;
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+}
+.toast.show{transform:translateX(0)}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+<div class="bg-gradient"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- Navbar -->
+<nav class="navbar">
+  <div class="nav-container">
+    <div class="logo" onclick="showPage('home')">
+      <i class="fas fa-graduation-cap"></i>
+      <span>Edu<span class="highlight">Market</span></span>
+    </div>
+    <div class="nav-links">
+      <a href="#" class="active" onclick="showPage('home')"><i class="fas fa-home"></i>Home</a>
+      <a href="#categories"><i class="fas fa-tag"></i>Categories</a>
+      <a href="#listings"><i class="fas fa-heart"></i>Wishlist</a>
+      <a href="#"><i class="fas fa-envelope"></i>Messages</a>
+    </div>
+    <div class="nav-buttons">
+      <button class="btn-outline" onclick="openModal('loginModal')">Login</button>
+      <button class="btn-primary" onclick="openModal('registerModal')">Sign Up Free</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page active" id="homePage">
+
+<!-- Hero -->
+<section class="hero">
+  <div class="hero-container">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="dot"></span>
+        <span>🎉 500+ Active Listings Today</span>
+      </div>
+      <h1>Buy, Sell & Exchange <span class="gradient-text">College Resources</span></h1>
+      <p>Textbooks, notes, study materials, and tutoring services — all in one futuristic place. Save money, earn money, and help fellow students thrive.</p>
+      <div class="hero-buttons">
+        <button class="btn-large btn-primary" onclick="showPage('addListing')">
+          <i class="fas fa-plus-circle"></i> Start Selling
+        </button>
+        <a href="#listings" class="btn-large btn-outline">
+          <i class="fas fa-search"></i> Browse Items
+        </a>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="stat-number">500+</span>
+          <span class="stat-label">Active Listings</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">2K+</span>
+          <span class="stat-label">Happy Students</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">₹1.2L</span>
+          <span class="stat-label">Money Saved</span>
+        </div>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="hero-card-3d card-1">
+        <i class="fas fa-book"></i>
+        <h4>Textbooks</h4>
+        <p>Data Structures & Algorithms</p>
+        <div class="price">₹300</div>
+      </div>
+      <div class="hero-card-3d card-2">
+        <i class="fas fa-laptop-code"></i>
+        <h4>Electronics</h4>
+        <p>Scientific Calculator</p>
+        <div class="price">₹450</div>
+      </div>
+      <div class="hero-card-3d card-3">
+        <i class="fas fa-chalkboard-teacher"></i>
+        <h4>Tutoring</h4>
+        <p>C++ Programming</p>
+        <div class="price">₹500/hr</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Search -->
+<section class="search-section">
+  <div class="container">
+    <div class="search-box">
+      <div class="search-input-wrapper">
+        <i class="fas fa-search"></i>
+        <input type="text" id="searchInput" placeholder="Search textbooks, notes, calculators...">
+      </div>
+      <div class="filter-group">
+        <select id="categoryFilter">
+          <option value="">All Categories</option>
+          <option value="book">📚 Textbooks</option>
+          <option value="notes">📝 Notes</option>
+          <option value="tutoring">🎓 Tutoring</option>
+          <option value="equipment">📱 Equipment</option>
+        </select>
+      </div>
+      <div class="filter-group">
+        <select id="priceFilter">
+          <option value="">Any Price</option>
+          <option value="0-500">Under ₹500</option>
+          <option value="500-1000">₹500 - ₹1,000</option>
+          <option value="1000-2000">₹1,000 - ₹2,000</option>
+          <option value="2000-999999">Above ₹2,000</option>
+        </select>
+      </div>
+      <button class="btn-primary"><i class="fas fa-sliders-h"></i> Filter</button>
+    </div>
+  </div>
+</section>
+
+<!-- Categories -->
+<section class="categories" id="categories">
+  <div class="container">
+    <h2 class="section-title">Browse by <span class="gradient-text">Category</span></h2>
+    <p class="section-subtitle">Find what you need across our popular categories</p>
+    <div class="category-grid">
+      <div class="category-card">
+        <div class="icon-wrap"><i class="fas fa-book"></i></div>
+        <h3>Textbooks</h3>
+        <p>Engineering, Science, Commerce</p>
+      </div>
+      <div class="category-card">
+        <div class="icon-wrap"><i class="fas fa-pen-fancy"></i></div>
+        <h3>Notes</h3>
+        <p>Handwritten, Digital, Summaries</p>
+      </div>
+      <div class="category-card">
+        <div class="icon-wrap"><i class="fas fa-chalkboard-teacher"></i></div>
+        <h3>Tutoring</h3>
+        <p>One-on-one, Group sessions</p>
+      </div>
+      <div class="category-card">
+        <div class="icon-wrap"><i class="fas fa-laptop"></i></div>
+        <h3>Equipment</h3>
+        <p>Calculators, Lab coats, Kits</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Listings -->
+<section class="listings-section" id="listings">
+  <div class="container">
+    <div class="section-header">
+      <h2 class="section-title">Latest <span class="gradient-text">Listings</span></h2>
+      <a href="#" class="view-all">View All <i class="fas fa-arrow-right"></i></a>
+    </div>
+    <div class="listings-grid">
+      <div class="listing-card">
+        <div class="listing-badge">Like New</div>
+        <div class="listing-image"><i class="fas fa-book product-icon"></i><button class="wishlist-btn"><i class="far fa-heart"></i></button></div>
+        <div class="listing-content">
+          <div class="listing-category"><span class="cat-badge book">Textbook</span></div>
+          <h3 class="listing-title">Data Structures & Algorithms</h3>
+          <p class="listing-description">By Narasimha Karumanchi. Used for one semester. Perfect condition.</p>
+          <div class="listing-price">₹300</div>
+          <div class="listing-meta">
+            <div class="seller-info">
+              <div class="seller-avatar">R</div>
+              <span>Rahul K.</span>
+              <div class="rating"><i class="fas fa-star"></i><span>4.8</span></div>
+            </div>
+            <button class="message-btn"><i class="fas fa-envelope"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="listing-card">
+        <div class="listing-badge">Digital</div>
+        <div class="listing-image"><i class="fas fa-file-alt product-icon"></i><button class="wishlist-btn"><i class="far fa-heart"></i></button></div>
+        <div class="listing-content">
+          <div class="listing-category"><span class="cat-badge notes">Notes</span></div>
+          <h3 class="listing-title">Physics - Complete Semester Notes</h3>
+          <p class="listing-description">Comprehensive notes for Engineering Physics with solved problems.</p>
+          <div class="listing-price">₹150</div>
+          <div class="listing-meta">
+            <div class="seller-info">
+              <div class="seller-avatar">P</div>
+              <span>Priya S.</span>
+              <div class="rating"><i class="fas fa-star"></i><span>4.5</span></div>
+            </div>
+            <button class="message-btn"><i class="fas fa-envelope"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="listing-card">
+        <div class="listing-badge">Online</div>
+        <div class="listing-image"><i class="fas fa-chalkboard-teacher product-icon"></i><button class="wishlist-btn"><i class="far fa-heart"></i></button></div>
+        <div class="listing-content">
+          <div class="listing-category"><span class="cat-badge tutoring">Tutoring</span></div>
+          <h3 class="listing-title">C++ Programming Tutoring</h3>
+          <p class="listing-description">3rd year CS student. 4+ years experience. Help with assignments & concepts.</p>
+          <div class="listing-price">₹500/hr</div>
+          <div class="listing-meta">
+            <div class="seller-info">
+              <div class="seller-avatar">A</div>
+              <span>Amit M.</span>
+              <div class="rating"><i class="fas fa-star"></i><span>5.0</span></div>
+            </div>
+            <button class="message-btn"><i class="fas fa-envelope"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="listing-card">
+        <div class="listing-badge">Good</div>
+        <div class="listing-image"><i class="fas fa-calculator product-icon"></i><button class="wishlist-btn"><i class="far fa-heart"></i></button></div>
+        <div class="listing-content">
+          <div class="listing-category"><span class="cat-badge equipment">Equipment</span></div>
+          <h3 class="listing-title">Casio FX-991ES Calculator</h3>
+          <p class="listing-description">Perfect for engineering exams. Battery changed recently.</p>
+          <div class="listing-price">₹450</div>
+          <div class="listing-meta">
+            <div class="seller-info">
+              <div class="seller-avatar">S</div>
+              <span>Sneha P.</span>
+              <div class="rating"><i class="fas fa-star"></i><span>4.9</span></div>
+            </div>
+            <button class="message-btn"><i class="fas fa-envelope"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="listing-card">
+        <div class="listing-badge">Great Deal</div>
+        <div class="listing-image"><i class="fab fa-python product-icon"></i><button class="wishlist-btn"><i class="far fa-heart"></i></button></div>
+        <div class="listing-content">
+          <div class="listing-category"><span class="cat-badge book">Textbook</span></div>
+          <h3 class="listing-title">Python Crash Course</h3>
+          <p class="listing-description">By Eric Matthes. Includes projects and exercises.</p>
+          <div class="listing-price">₹250</div>
+          <div class="listing-meta">
+            <div class="seller-info">
+              <div class="seller-avatar">V</div>
+              <span>Vikram S.</span>
+              <div class="rating"><i class="fas fa-star"></i><span>4.7</span></div>
+            </div>
+            <button class="message-btn"><i class="fas fa-envelope"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="listing-card">
+        <div class="listing-badge">Bestseller</div>
+        <div class="listing-image"><i class="fas fa-database product-icon"></i><button class="wishlist-btn"><i class="far fa-heart"></i></button></div>
+        <div class="listing-content">
+          <div class="listing-category"><span class="cat-badge notes">Notes</span></div>
+          <h3 class="listing-title">DBMS Complete Notes + SQL Queries</h3>
+          <p class="listing-description">Handwritten notes. Includes all important topics and examples.</p>
+          <div class="listing-price">₹80</div>
+          <div class="listing-meta">
+            <div class="seller-info">
+              <div class="seller-avatar">N</div>
+              <span>Neha G.</span>
+              <div class="rating"><i class="fas fa-star"></i><span>4.6</span></div>
+            </div>
+            <button class="message-btn"><i class="fas fa-envelope"></i></button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How It Works -->
+<section class="how-it-works">
+  <div class="container">
+    <h2 class="section-title">How <span class="gradient-text">EduMarket</span> Works</h2>
+    <p class="section-subtitle">Get started in just 4 simple steps</p>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-number">1</div>
+        <i class="fas fa-user-plus step-icon"></i>
+        <h3>Create Account</h3>
+        <p>Sign up for free with your college email</p>
+      </div>
+      <div class="step">
+        <div class="step-number">2</div>
+        <i class="fas fa-plus-circle step-icon"></i>
+        <h3>Post Listing</h3>
+        <p>Add photos, price, and description</p>
+      </div>
+      <div class="step">
+        <div class="step-number">3</div>
+        <i class="fas fa-comments step-icon"></i>
+        <h3>Connect</h3>
+        <p>Message buyers/sellers directly</p>
+      </div>
+      <div class="step">
+        <div class="step-number">4</div>
+        <i class="fas fa-handshake step-icon"></i>
+        <h3>Complete Deal</h3>
+        <p>Meet on campus and exchange</p>
+      </div>
+    </div>
+  </div>
+</section>
+</div>
+
+<!-- ADD LISTING PAGE -->
+<div class="page" id="addListingPage">
+<section style="padding:120px 2rem 4rem">
+  <div class="form-card">
+    <div class="form-header">
+      <h1>Sell Your Item</h1>
+      <p style="color:var(--gray)">List your textbooks, notes, or equipment for other students</p>
+    </div>
+    <form id="addListingForm">
+      <div class="form-group">
+        <label>Upload Photos</label>
+        <div class="image-upload" onclick="document.getElementById('imageInput').click()">
+          <i class="fas fa-cloud-upload-alt"></i>
+          <p>Click to upload images</p>
+          <small>PNG, JPG up to 5MB</small>
+          <input type="file" id="imageInput" multiple accept="image/*" style="display:none">
+        </div>
+        <div class="image-preview" id="imagePreview" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:1rem;margin-top:1rem"></div>
+      </div>
+      <div class="form-group">
+        <label>Title *</label>
+        <input type="text" placeholder="e.g., Data Structures Textbook" required>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Category *</label>
+          <select required>
+            <option value="">Select category</option>
+            <option>📚 Textbook</option>
+            <option>📝 Notes</option>
+            <option>🎓 Tutoring</option>
+            <option>📱 Equipment</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Condition</label>
+          <select>
+            <option>Brand New</option>
+            <option>Like New</option>
+            <option>Good</option>
+            <option>Fair</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Price (₹) *</label>
+          <input type="number" placeholder="e.g., 300" required>
+        </div>
+        <div class="checkbox-group">
+          <input type="checkbox" id="negotiable">
+          <label for="negotiable">Price is negotiable</label>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Location</label>
+        <input type="text" placeholder="e.g., CS Block, Room 204">
+      </div>
+      <div class="form-group">
+        <label>Description</label>
+        <textarea rows="4" placeholder="Describe your item in detail..."></textarea>
+      </div>
+      <button type="submit" class="auth-btn"><i class="fas fa-rocket"></i> Post Listing</button>
+      <button type="button" class="btn-outline" style="width:100%;margin-top:0.75rem;justify-content:center" onclick="showPage('home')">Cancel</button>
+    </form>
+  </div>
+</section>
+</div>
+
+<!-- Footer -->
+<footer class="footer">
+  <div class="container">
+    <div class="footer-content">
+      <div class="footer-section">
+        <div class="logo" style="margin-bottom:1rem">
+          <i class="fas fa-graduation-cap"></i>
+          <span>Edu<span class="highlight">Market</span></span>
+        </div>
+        <p>Making college resources affordable and accessible for everyone.</p>
+        <div class="social-links">
+          <a href="#"><i class="fab fa-instagram"></i></a>
+          <a href="#"><i class="fab fa-linkedin"></i></a>
+          <a href="#"><i class="fab fa-github"></i></a>
+          <a href="#"><i class="fab fa-twitter"></i></a>
+        </div>
+      </div>
+      <div class="footer-section">
+        <h4>Quick Links</h4>
+        <ul>
+          <li><a href="#">Browse Listings</a></li>
+          <li><a href="#">How it Works</a></li>
+          <li><a href="#">Safety Tips</a></li>
+          <li><a href="#">Contact Us</a></li>
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h4>Categories</h4>
+        <ul>
+          <li><a href="#">Textbooks</a></li>
+          <li><a href="#">Notes</a></li>
+          <li><a href="#">Tutoring</a></li>
+          <li><a href="#">Equipment</a></li>
+        </ul>
+      </div>
+      <div class="footer-section">
+        <h4>Support</h4>
+        <ul>
+          <li><a href="#">Help Center</a></li>
+          <li><a href="#">Terms of Service</a></li>
+          <li><a href="#">Privacy Policy</a></li>
+          <li><a href="#">FAQ</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <p>&copy; 2024 EduMarket. Made with <i class="fas fa-heart"></i> for students</p>
+    </div>
+  </div>
+</footer>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal">
+  <div class="auth-card">
+    <button class="modal-close" onclick="closeModal('loginModal')"><i class="fas fa-times"></i></button>
+    <div class="auth-header">
+      <div class="logo"><i class="fas fa-graduation-cap"></i><span>Edu<span class="highlight">Market</span></span></div>
+      <h2>Welcome back! 👋</h2>
+      <p>Login to continue buying and selling</p>
+    </div>
+    <form id="loginForm">
+      <div class="input-group">
+        <label>Email Address</label>
+        <div class="input-wrap">
+          <i class="fas fa-envelope"></i>
+          <input type="email" id="loginEmail" placeholder="your.email@college.edu" required>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <i class="fas fa-lock"></i>
+          <input type="password" id="loginPassword" placeholder="Enter your password" required>
+        </div>
+      </div>
+      <div class="forgot-password"><a href="#">Forgot password?</a></div>
+      <button type="submit" class="auth-btn">Login <i class="fas fa-arrow-right"></i></button>
+    </form>
+    <div class="divider"><span>or continue with</span></div>
+    <div class="social-login">
+      <button class="social-btn"><i class="fab fa-google"></i> Google</button>
+      <button class="social-btn"><i class="fas fa-envelope"></i> College Email</button>
+    </div>
+    <div class="auth-footer">
+      Don't have an account? <a onclick="closeModal('loginModal');openModal('registerModal')">Sign up for free</a>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="registerModal">
+  <div class="auth-card">
+    <button class="modal-close" onclick="closeModal('registerModal')"><i class="fas fa-times"></i></button>
+    <div class="auth-header">
+      <div class="logo"><i class="fas fa-graduation-cap"></i><span>Edu<span class="highlight">Market</span></span></div>
+      <h2>Join EduMarket 🚀</h2>
+      <p>Create your free account today</p>
+    </div>
+    <form id="registerForm">
+      <div class="input-group">
+        <label>Full Name</label>
+        <div class="input-wrap">
+          <i class="fas fa-user"></i>
+          <input type="text" placeholder="Your full name" required>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>College Email</label>
+        <div class="input-wrap">
+          <i class="fas fa-envelope"></i>
+          <input type="email" placeholder="your.email@college.edu" required>
+        </div>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <i class="fas fa-lock"></i>
+          <input type="password" placeholder="Create a strong password" required>
+        </div>
+      </div>
+      <button type="submit" class="auth-btn">Create Account <i class="fas fa-rocket"></i></button>
+    </form>
+    <div class="auth-footer">
+      Already have an account? <a onclick="closeModal('registerModal');openModal('loginModal')">Login here</a>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="toastMsg">Success!</span></div>
+
+<script>
+// ===== THREE.JS 3D BACKGROUND =====
+const canvas = document.getElementById('bgCanvas');
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 1000);
+const renderer = new THREE.WebGLRenderer({canvas, alpha:true, antialias:true});
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+// Particles
+const particlesGeometry = new THREE.BufferGeometry();
+const particlesCount = 1500;
+const posArray = new Float32Array(particlesCount * 3);
+const colorArray = new Float32Array(particlesCount * 3);
+
+for(let i=0; i<particlesCount*3; i+=3){
+  posArray[i] = (Math.random() - 0.5) * 20;
+  posArray[i+1] = (Math.random() - 0.5) * 20;
+  posArray[i+2] = (Math.random() - 0.5) * 20;
+  const c = Math.random();
+  if(c < 0.33){colorArray[i]=0.39;colorArray[i+1]=0.4;colorArray[i+2]=0.95}
+  else if(c < 0.66){colorArray[i]=0.92;colorArray[i+1]=0.28;colorArray[i+2]=0.6}
+  else {colorArray[i]=0.06;colorArray[i+1]=0.73;colorArray[i+2]=0.51}
+}
+
+particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+particlesGeometry.setAttribute('color', new THREE.BufferAttribute(colorArray, 3));
+
+const particlesMaterial = new THREE.PointsMaterial({
+  size: 0.03,
+  vertexColors: true,
+  transparent: true,
+  opacity: 0.8,
+  blending: THREE.AdditiveBlending
+});
+
+const particleMesh = new THREE.Points(particlesGeometry, particlesMaterial);
+scene.add(particleMesh);
+
+// Floating Geometric Shapes
+const shapes = [];
+const geometries = [
+  new THREE.IcosahedronGeometry(0.5, 0),
+  new THREE.TorusGeometry(0.4, 0.15, 16, 50),
+  new THREE.OctahedronGeometry(0.5, 0),
+  new THREE.TetrahedronGeometry(0.6, 0)
+];
+const colors = [0x6366F1, 0xEC4899, 0x10B981, 0xF59E0B, 0x8B5CF6];
+
+for(let i=0; i<8; i++){
+  const geo = geometries[i % geometries.length];
+  const mat = new THREE.MeshBasicMaterial({
+    color: colors[i % colors.length],
+    wireframe: true,
+    transparent: true,
+    opacity: 0.3
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.position.set(
+    (Math.random() - 0.5) * 15,
+    (Math.random() - 0.5) * 10,
+    (Math.random() - 0.5) * 10 - 2
+  );
+  mesh.rotation.set(Math.random()*Math.PI, Math.random()*Math.PI, 0);
+  shapes.push(mesh);
+  scene.add(mesh);
+}
+
+camera.position.z = 5;
+
+let mouseX = 0, mouseY = 0;
+document.addEventListener('mousemove', (e)=>{
+  mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+  mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+});
+
+function animate(){
+  requestAnimationFrame(animate);
+  particleMesh.rotation.y += 0.0005;
+  particleMesh.rotation.x += 0.0002;
+  shapes.forEach((s,i)=>{
+    s.rotation.x += 0.002 + i*0.0005;
+    s.rotation.y += 0.003 + i*0.0003;
+    s.position.y += Math.sin(Date.now() * 0.001 + i) * 0.002;
+  });
+  camera.position.x += (mouseX * 0.5 - camera.position.x) * 0.05;
+  camera.position.y += (-mouseY * 0.5 - camera.position.y) * 0.05;
+  camera.lookAt(scene.position);
+  renderer.render(scene, camera);
+}
+animate();
+
+window.addEventListener('resize', ()=>{
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+
+// ===== MODALS =====
+function openModal(id){document.getElementById(id).classList.add('active')}
+function closeModal(id){document.getElementById(id).classList.remove('active')}
+
+document.querySelectorAll('.modal-overlay').forEach(m=>{
+  m.addEventListener('click',(e)=>{
+    if(e.target===m) m.classList.remove('active');
+  });
+});
+
+// ===== TOAST =====
+function showToast(msg){
+  const t = document.getElementById('toast');
+  document.getElementById('toastMsg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 3000);
+}
+
+// ===== PAGE NAV =====
+function showPage(page){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  if(page==='home') document.getElementById('homePage').classList.add('active');
+  else if(page==='addListing') document.getElementById('addListingPage').classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ===== FORMS =====
+document.getElementById('loginForm').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  const email = document.getElementById('loginEmail').value;
+  const pwd = document.getElementById('loginPassword').value;
+  if(email && pwd){
+    closeModal('loginModal');
+    showToast('✅ Login successful! Welcome back 🎉');
+  }
+});
+
+document.getElementById('registerForm').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  closeModal('registerModal');
+  showToast('🚀 Account created successfully!');
+});
+
+document.getElementById('addListingForm').addEventListener('submit',(e)=>{
+  e.preventDefault();
+  showToast('✅ Listing posted successfully!');
+  setTimeout(()=>showPage('home'), 1500);
+});
+
+// ===== IMAGE UPLOAD =====
+document.getElementById('imageInput').addEventListener('change',function(){
+  const preview = document.getElementById('imagePreview');
+  preview.innerHTML = '';
+  Array.from(this.files).forEach(file=>{
+    const reader = new FileReader();
+    reader.onload = (e)=>{
+      const img = document.createElement('img');
+      img.src = e.target.result;
+      img.style.cssText = 'width:100%;height:100px;object-fit:cover;border-radius:12px;border:1px solid var(--glass-border)';
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+});
+
+// ===== WISHLIST =====
+document.querySelectorAll('.wishlist-btn').forEach(btn=>{
+  btn.addEventListener('click',function(e){
+    e.stopPropagation();
+    this.classList.toggle('active');
+    const icon = this.querySelector('i');
+    if(this.classList.contains('active')){
+      icon.classList.remove('far');
+      icon.classList.add('fas');
+      showToast('❤️ Added to wishlist');
+    } else {
+      icon.classList.remove('fas');
+      icon.classList.add('far');
+    }
+  });
+});
+
+// ===== SEARCH FILTER =====
+const searchInput = document.getElementById('searchInput');
+const catFilter = document.getElementById('categoryFilter');
+
+function filterListings(){
+  const search = searchInput.value.toLowerCase();
+  const cat = catFilter.value.toLowerCase();
+  document.querySelectorAll('.listing-card').forEach(card=>{
+    const title = card.querySelector('.listing-title').textContent.toLowerCase();
+    const badge = card.querySelector('.cat-badge').textContent.toLowerCase();
+    const matchSearch = title.includes(search);
+    const matchCat = !cat || badge.includes(cat);
+    card.style.display = (matchSearch && matchCat) ? '' : 'none';
+  });
+}
+searchInput.addEventListener('input', filterListings);
+catFilter.addEventListener('change', filterListings);
+
+// ===== 3D TILT EFFECT ON CARDS =====
+document.querySelectorAll('.listing-card, .category-card').forEach(card=>{
+  card.addEventListener('mousemove',(e)=>{
+    const rect = card.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const cx = rect.width/2;
+    const cy = rect.height/2;
+    const rx = (y - cy) / 20;
+    const ry = (cx - x) / 20;
+    card.style.transform = `perspective(1000px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-10px)`;
+  });
+  card.addEventListener('mouseleave',()=>{
+    card.style.transform = '';
+  });
+});
+
+// ===== SMOOTH SCROLL =====
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+  a.addEventListener('click',function(e){
+    const target = document.querySelector(this.getAttribute('href'));
+    if(target){
+      e.preventDefault();
+      target.scrollIntoView({behavior:'smooth'});
+    }
+  });
+});
+</script>
+</body>
+</html>
